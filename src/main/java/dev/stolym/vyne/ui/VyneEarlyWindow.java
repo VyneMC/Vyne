@@ -20,6 +20,7 @@ public final class VyneEarlyWindow {
     private static volatile Thread renderThread;
     private static volatile Thread mainThread;
     private static volatile boolean renderFailed;
+    private static volatile boolean firstFrame;
 
     private VyneEarlyWindow() {}
 
@@ -64,6 +65,7 @@ public final class VyneEarlyWindow {
             thread.setDaemon(true);
             renderThread = thread;
             thread.start();
+            waitForFirstFrame();
         } catch (Throwable t) {
             running = false;
             handle = 0L;
@@ -86,6 +88,53 @@ public final class VyneEarlyWindow {
         Throwable cause = t;
         while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
         return cause;
+    }
+
+    private static void waitForFirstFrame() {
+        long start = System.nanoTime();
+        long settled = 0L;
+        while (running && !renderFailed) {
+            long now = System.nanoTime();
+            if (now - start > 3_000_000_000L) break;
+            if (firstFrame && settled == 0L) settled = now;
+            if (settled != 0L && now - settled > 150_000_000L) break;
+            GLFW.glfwWaitEventsTimeout(0.01);
+        }
+    }
+
+    public static void runPumping(Runnable work) {
+        if (!running || handle == 0L || Thread.currentThread() != mainThread) {
+            work.run();
+            return;
+        }
+        java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+        Thread worker = new Thread(() -> {
+            try {
+                work.run();
+                done.complete(null);
+            } catch (Throwable t) {
+                done.completeExceptionally(t);
+            }
+        }, "vyne-loading-work");
+        worker.setContextClassLoader(Thread.currentThread().getContextClassLoader());
+        worker.setDaemon(true);
+        worker.start();
+        boolean interrupted = false;
+        while (!done.isDone()) {
+            pump();
+            try {
+                done.get(16, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException ignored) {
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+        Throwable failure = done.handle((ok, t) -> t).join();
+        if (failure instanceof java.util.concurrent.CompletionException && failure.getCause() != null) failure = failure.getCause();
+        if (failure instanceof RuntimeException runtime) throw runtime;
+        if (failure instanceof Error error) throw error;
+        if (failure != null) throw new IllegalStateException(failure);
     }
 
     public static void pump() {
@@ -183,6 +232,7 @@ public final class VyneEarlyWindow {
                     GL30.glBlitFramebuffer(0, 0, lw, lh, 0, height, lw * scale, height - lh * scale,
                             GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
                     GLFW.glfwSwapBuffers(window);
+                    firstFrame = true;
                 }
                 try {
                     Thread.sleep(33);

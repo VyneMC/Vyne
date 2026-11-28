@@ -333,7 +333,7 @@ public final class VyneLauncher {
         }
 
         VyneLoadingScreen.update("Loading mappings...", 28);
-        dev.stolym.vyne.mappings.MappingRegistry.init(TARGET_MC);
+        dev.stolym.vyne.ui.VyneEarlyWindow.runPumping(() -> dev.stolym.vyne.mappings.MappingRegistry.init(TARGET_MC));
         VyneLoadingScreen.activity("Mappings ready for Minecraft " + TARGET_MC);
 
         if (envType == EnvType.SERVER) {
@@ -343,9 +343,11 @@ public final class VyneLauncher {
         VyneLoadingScreen.update("Indexing mod classes...", 40);
         VyneLogger.phase("METADATA INDEXING");
         VyneLogger.info("[Vyne] Building class hierarchy index for all mods...");
-        for (DetectedMod mod : detectedMods) {
-            dev.stolym.vyne.vcl.metadata.HierarchyScanner.scan(mod.getJarPath(), mod.getLoaderType());
-        }
+        dev.stolym.vyne.ui.VyneEarlyWindow.runPumping(() -> {
+            for (DetectedMod mod : detectedMods) {
+                dev.stolym.vyne.vcl.metadata.HierarchyScanner.scan(mod.getJarPath(), mod.getLoaderType());
+            }
+        });
         try {
             Path vynePath = Paths.get(VyneLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             dev.stolym.vyne.vcl.metadata.HierarchyScanner.scan(vynePath, DetectedMod.LoaderType.VYNE);

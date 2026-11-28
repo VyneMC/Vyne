@@ -220,35 +220,6 @@ public final class VyneModListScreen extends class_437 {
     }
 
     private class_437 fabricConfigScreen(String modId) {
-        com.terraformersmc.modmenu.api.ConfigScreenFactory<?> factory = modMenuFactories().get(modId);
-        return factory == null ? null : factory.create(this);
-    }
-
-    private static java.util.Map<String, com.terraformersmc.modmenu.api.ConfigScreenFactory<?>> modMenuFactories;
-
-    private static synchronized java.util.Map<String, com.terraformersmc.modmenu.api.ConfigScreenFactory<?>> modMenuFactories() {
-        if (modMenuFactories != null) return modMenuFactories;
-        java.util.Map<String, com.terraformersmc.modmenu.api.ConfigScreenFactory<?>> own = new java.util.HashMap<>();
-        java.util.Map<String, com.terraformersmc.modmenu.api.ConfigScreenFactory<?>> provided = new java.util.HashMap<>();
-        try {
-            for (net.fabricmc.loader.api.entrypoint.EntrypointContainer<com.terraformersmc.modmenu.api.ModMenuApi> container
-                    : FabricLoader.getInstance().getEntrypointContainers("modmenu", com.terraformersmc.modmenu.api.ModMenuApi.class)) {
-                String id = container.getProvider().getMetadata().getId();
-                try {
-                    com.terraformersmc.modmenu.api.ModMenuApi api = container.getEntrypoint();
-                    com.terraformersmc.modmenu.api.ConfigScreenFactory<?> factory = api.getModConfigScreenFactory();
-                    if (factory != null) own.put(id, factory);
-                    java.util.Map<String, com.terraformersmc.modmenu.api.ConfigScreenFactory<?>> others = api.getProvidedConfigScreenFactories();
-                    if (others != null) others.forEach(provided::putIfAbsent);
-                } catch (Throwable t) {
-                    dev.stolym.vyne.util.VyneLogger.warn("[ModList] Mod Menu entrypoint of " + id + " failed: " + t);
-                }
-            }
-        } catch (Throwable t) {
-            dev.stolym.vyne.util.VyneLogger.debug("[ModList] Mod Menu entrypoints unavailable: " + t);
-        }
-        provided.putAll(own);
-        modMenuFactories = provided;
-        return provided;
+        return (class_437) FabricMods.configScreen(modId, this);
     }
 }

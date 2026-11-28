@@ -146,14 +146,14 @@ public class Knot extends FabricLauncherBase {
 
 		FabricLoaderImpl loader = FabricLoaderImpl.INSTANCE;
 		loader.setGameProvider(provider);
-		dev.stolym.vyne.convert.ConvertedModMount.preparePatchedGame(envType == EnvType.SERVER);
+		dev.stolym.vyne.ui.VyneEarlyWindow.runPumping(() -> dev.stolym.vyne.convert.ConvertedModMount.preparePatchedGame(envType == EnvType.SERVER));
 		provider.initialize(this);
 
 		java.util.List<Path> vyneGameJars = new ArrayList<>();
 		for (GameProvider.BuiltinMod builtin : provider.getBuiltinMods()) {
 			vyneGameJars.addAll(builtin.paths);
 		}
-		dev.stolym.vyne.convert.ConvertedModMount.mount(classLoader::addCodeSource, vyneGameJars);
+		dev.stolym.vyne.ui.VyneEarlyWindow.runPumping(() -> dev.stolym.vyne.convert.ConvertedModMount.mount(classLoader::addCodeSource, vyneGameJars));
 
 		loader.load();
 		loader.freeze();

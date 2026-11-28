@@ -70,7 +70,9 @@ public class ModListWidget extends ObjectSelectionList<ModListWidget.ModEntry> {
         @Override
         public void render(GuiGraphics guiGraphics, int entryIdx, int top, int left, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean isMouseOver, float partialTick) {
             Component name = Component.literal(stripControlCodes(container.getModInfo().getDisplayName()));
-            Component version = Component.literal(stripControlCodes(MavenVersionTranslator.artifactVersionToString(container.getModInfo().getVersion())));
+            String versionText = MavenVersionTranslator.artifactVersionToString(container.getModInfo().getVersion());
+            if (container instanceof dev.stolym.vyne.neoforge.FabricModContainer) versionText += " · Fabric";
+            Component version = Component.literal(stripControlCodes(versionText));
             VersionChecker.CheckResult vercheck = VersionChecker.getResult(container.getModInfo());
             Font font = this.parent.getFontRenderer();
             guiGraphics.drawString(font, Language.getInstance().getVisualOrder(FormattedText.composite(font.substrByWidth(name, listWidth))), left + 3, top + 2, 0xFFFFFF, false);

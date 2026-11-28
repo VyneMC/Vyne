@@ -123,7 +123,9 @@ public class ModListScreen extends Screen {
     public ModListScreen(Screen parentScreen) {
         super(Component.translatable("fml.menu.mods.title"));
         this.parentScreen = parentScreen;
-        this.mods = Collections.unmodifiableList(ModList.get().getSortedMods());
+        List<ModContainer> all = new ArrayList<>(ModList.get().getSortedMods());
+        all.addAll(dev.stolym.vyne.neoforge.FabricModContainer.all());
+        this.mods = Collections.unmodifiableList(all);
         this.unsortedMods = Collections.unmodifiableList(this.mods);
     }
 
@@ -295,6 +297,15 @@ public class ModListScreen extends Screen {
 
     private void displayModConfig() {
         if (selected == null) return;
+        if (selected.getContainer() instanceof dev.stolym.vyne.neoforge.FabricModContainer fabric) {
+            try {
+                Screen screen = fabric.configScreen(this);
+                if (screen != null) this.minecraft.setScreen(screen);
+            } catch (final Exception | LinkageError e) {
+                LOGGER.error("There was a critical issue trying to build the config GUI for {}", fabric.getModId(), e);
+            }
+            return;
+        }
         try {
             IConfigScreenFactory.getForMod(selected.getInfo()).map(f -> f.createScreen(selected.getContainer(), this)).ifPresent(newScreen -> this.minecraft.setScreen(newScreen));
         } catch (final Exception e) {
@@ -367,6 +378,10 @@ public class ModListScreen extends Screen {
         if (selected == null) {
             this.configButton.active = false;
             this.modInfo.clearInfo();
+            return;
+        }
+        if (selected.getContainer() instanceof dev.stolym.vyne.neoforge.FabricModContainer fabric) {
+            showFabricMod(fabric);
             return;
         }
         IModInfo selectedMod = selected.getInfo();
@@ -444,6 +459,36 @@ public class ModListScreen extends Screen {
                 lines.add(null);
             }
         }
+
+        modInfo.setInfo(lines, logoData.getLeft(), logoData.getRight());
+    }
+
+    private void showFabricMod(dev.stolym.vyne.neoforge.FabricModContainer fabric) {
+        this.configButton.active = fabric.hasConfig(this);
+        Pair<ResourceLocation, Size2i> logoData = Pair.of(null, new Size2i(0, 0));
+        byte[] icon = fabric.icon();
+        if (icon != null) {
+            try {
+                NativeImage logo = NativeImage.read(icon);
+                logoData = Pair.of(this.minecraft.getTextureManager().register("modlogo", new DynamicTexture(logo)), new Size2i(logo.getWidth(), logo.getHeight()));
+            } catch (IOException | IllegalArgumentException e) {}
+        }
+
+        List<String> lines = new ArrayList<>();
+        lines.add(fabric.getModInfo().getDisplayName());
+        lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.version", fabric.get("version")));
+        lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.idstate", fabric.getModId(), "LOADED"));
+        lines.add("Loader: Fabric (loaded by Vyne)");
+        if (!fabric.get("authors").isBlank())
+            lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.authors", fabric.get("authors")));
+        if (!fabric.get("contributors").isBlank())
+            lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.credits", fabric.get("contributors")));
+        if (!fabric.get("homepage").isBlank())
+            lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.displayurl", fabric.get("homepage")));
+        if (!fabric.get("license").isBlank())
+            lines.add(FMLTranslations.parseMessage("fml.menu.mods.info.license", fabric.get("license")));
+        lines.add(null);
+        lines.add(fabric.getModInfo().getDescription().replace("\r\n", "\n"));
 
         modInfo.setInfo(lines, logoData.getLeft(), logoData.getRight());
     }
