@@ -1,4 +1,5 @@
 fabric-lifecycle-events-v1 onRemoveBlockEntity
+fabric-block-view-api-v2 createDataMap
 architectury checkSpawnerSpawn
 architectury skipDoubleObstruction
 architectury checkPhantomSpawn

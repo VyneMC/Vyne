@@ -17,7 +17,8 @@ public final class FabricPayloadHooks {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <B extends FriendlyByteBuf> StreamCodec<B, CustomPacketPayload> withFabricPayloads(StreamCodec<B, CustomPacketPayload> codec,
                                                                                                     PayloadTypeRegistryImpl<?> registry) {
-        ((FabricCustomPayloadPacketCodec) codec).fabric_setPacketCodecProvider((buf, id) -> registry.get(id));
+        ((FabricCustomPayloadPacketCodec) codec).fabric_setPacketCodecProvider(
+                (buf, id) -> FabricSharedChannels.acceptBothLoaders(id, registry.get(id)));
         return codec;
     }
 }

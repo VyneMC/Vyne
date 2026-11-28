@@ -26,7 +26,8 @@ public abstract class FabricFluidRenderHook {
             target = "Lnet/neoforged/neoforge/client/textures/FluidSpriteCache;getFluidSprites(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;)[Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;"))
     private TextureAtlasSprite[] vyne$sprites(TextureAtlasSprite[] neoForge) {
         FluidRenderHandlerInfo info = FluidRenderingImpl.getCurrentInfo();
-        return info == null || info.handler == null ? neoForge : info.sprites;
+        if (info == null || info.handler == null) return neoForge;
+        return new TextureAtlasSprite[] {info.sprites[0], info.sprites[1], info.hasOverlay ? info.overlaySprite : null};
     }
 
     @WrapOperation(method = "tesselate", at = @At(value = "INVOKE",
